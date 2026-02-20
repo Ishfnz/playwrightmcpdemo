@@ -1,0 +1,471 @@
+========================================
+PLAYWRIGHT TEST PROJECT - INSTRUCTIONS
+========================================
+
+PROJECT OBJECTIVE:
+Create automated Playwright tests for Keycloak login and Data Archive access
+
+========================================
+DETAILED INSTRUCTIONS PROVIDED:
+========================================
+
+1. INSTALLATION & SETUP
+   - Install Playwright npm package
+   - Initialize Node.js project with npm
+   - Download browser binaries (Chromium, Firefox, WebKit)
+   - Install @playwright/test for testing framework
+   - Install dotenv for environment variable management
+
+2. INITIAL TEST SCENARIO
+   - Navigate to: https://keycloak.integration.tax.dev.diamos.com/auth/realms/TAX/protocol/openid-connect/auth?client_id=tax-base&redirect_uri=https%3A%2F%2Fintegration.tax.dev.diamos.com%2Ftax-base%2F%3Furls.primaryName%3Dinternal&state=dcc30f7d-f8a4-4207-8a68-d1b87e03ea48&response_mode=fragment&response_type=code&scope=openid&nonce=d0d16797-2ced-487d-96ea-2d79d478e897&code_challenge=GRwztfzXDc2Cto53fTYYhfZxJoWhKma7Cr3Qw0P8VSQ&code_challenge_method=S256
+   - Enter "tax-admin" in username field
+   - Hit login button
+
+3. ENHANCED TEST REQUIREMENTS (Page Object Model Pattern)
+   - Implement POM design pattern with separate page classes
+   - Click on 'EN' language button
+   - Enter username: 'tax-admin'
+   - Enter password: 'admin' (stored in .env file for security)
+   - Hit Enter to submit login
+   - Click on Data Archive dropdown
+
+4. BROWSER EXECUTION MODE
+   - Run tests in headed (non-headless) mode to see operations on UI
+   - Set 'headless: false' in playwright.config.js
+   - Run only Chromium browser for faster execution
+
+5. SENSITIVE DATA HANDLING
+   - Store password in .env file
+   - Load environment variables using dotenv package
+   - Add .env to .gitignore to prevent accidental commits
+
+6. DATA ARCHIVE ACCESS FIX
+   - First click on 'TAX BASE' dropdown to expand the menu
+   - Then click on 'Data Archive' option (becomes visible after dropdown opens)
+
+7. ORGANIZE TESTS IN SEPARATE FOLDER
+   - Move all test files to /tests folder
+   - Update playwright.config.js testDir to './tests'
+   - Keep pages/ in root for easier access
+
+========================================
+PROJECT STRUCTURE:
+========================================
+
+playwright/
+├── tests/                          ← ALL TEST FILES
+│   ├── login.spec.js
+│   └── taxbase.spec.js
+├── pages/                          ← PAGE OBJECT MODELS
+│   ├── LoginPage.js
+│   ├── DashboardPage.js
+│   └── TaxBasePage.js
+├── playwright.config.js
+├── package.json
+├── .env
+├── .gitignore
+└── context.txt
+
+========================================
+TEST FILE STRUCTURE:
+========================================
+
+tests/login.spec.js - Parameterized test file with:
+  ✓ Complete Login Flow and Access Data Archive
+  ✓ Complete Login Flow and Access Tax Base
+  ✓ Uses LoginPage POM class
+  ✓ Uses DashboardPage POM class
+  ✓ Loads password from .env
+  ✓ Includes debug logging and screenshots
+  ✓ Error handling for troubleshooting
+
+tests/taxbase.spec.js - Dedicated test for Tax Base workflow:
+  ✓ Login into Tax Base and Click on Transaction
+  ✓ Uses LoginPage, DashboardPage, and TaxBasePage
+  ✓ Detailed step-by-step logging
+  ✓ Multiple diagnostic screenshots
+
+tests/taxbase-pages.spec.js - Test all pages in Tax Base left panel:
+  ✓ Test describe block for better organization
+  ✓ Individual tests for each page (Navigate to X and verify it opens)
+  ✓ Sequential navigation test (navigate through all pages)
+  ✓ beforeEach hook for login and setup
+  ✓ Parameterized page testing
+  ✓ Screenshot verification for each page
+
+pages/LoginPage.js - Page Object Model for login:
+  - clickLanguageEN()
+  - enterUsername()
+  - enterPassword()
+  - pressEnter()
+  - login() - combined method
+
+pages/DashboardPage.js - Page Object Model for dashboard:
+  - clickTaxBaseDropdown() - Opens TAX BASE dropdown
+  - clickModuleOption() - Clicks module from dropdown
+  - accessModule() - Combined method (flexible for any module)
+
+pages/TaxBasePage.js - Page Object Model for Tax Base specific actions:
+  - clickTransaction() - Clicks on Transaction button
+
+pages/TaxBaseModulePage.js - Page Object Model for Tax Base module pages:
+  - clickPageInLeftPanel() - Clicks any page in left panel
+  - verifyPageLoaded() - Checks if page loaded successfully
+  - navigateAndVerifyPage() - Combined method with error handling
+
+========================================
+CONFIGURATION FILES:
+========================================
+
+playwright.config.js:
+  - headless: false (shows browser UI)
+  - Projects: chromium only (for speed)
+  - Reporter: html
+  - Trace: on-first-retry
+
+.env:
+  - PASSWORD=admin
+
+.gitignore:
+  - .env (prevents sensitive data commits)
+  - node_modules/
+  - test-results/
+  - playwright-report/
+
+========================================
+HOW TO RUN:
+========================================
+
+1. Run all tests (from tests/ folder):
+   npx playwright test
+
+2. Run only parameterized login tests:
+   npx playwright test tests/login.spec.js
+
+3. Run only Tax Base tests:
+   npx playwright test tests/taxbase.spec.js
+
+4. Run specific test by name:
+   npx playwright test -g "Login into Tax Base and Click on Transaction"
+
+5. Run with UI mode (interactive):
+   npx playwright test --ui
+
+6. View test reports:
+   npx playwright show-report
+
+========================================
+HOW TO ADD NEW MODULE-SPECIFIC TESTS:
+========================================
+
+SCENARIO: Create a test like "Login into [Module] and Click on [Action]"
+
+STEPS:
+
+1. CREATE a new Page Object Model for the module
+   Example: pages/DataArchivePage.js
+   
+   ```javascript
+   class DataArchivePage {
+     constructor(page) {
+       this.page = page;
+       this.actionButton = 'text=[ACTION_NAME]';
+     }
+     async clickAction() {
+       await this.page.click(this.actionButton);
+       await this.page.waitForLoadState('networkidle');
+     }
+   }
+   module.exports = { DataArchivePage };
+   ```
+
+2. CREATE a new test file following taxbase.spec.js pattern
+   Example: dataarchive.spec.js
+   
+   - Import LoginPage, DashboardPage, and Module-specific Page
+   - Follow same login flow
+   - Access the module via dashboardPage.accessModule('[Module Name]')
+   - Click actions specific to that module
+
+3. RUN the new test:
+   npx playwright test [modulename].spec.js
+
+========================================
+HOW TO ADD PAGES TO TAX BASE PAGES TEST:
+========================================
+
+The tests/taxbase-pages.spec.js file tests all pages in the Tax Base left panel.
+
+CURRENT PAGES BEING TESTED:
+✓ Transaction
+✓ Taxlot
+✓ Gross Assessment Basis
+✓ TaxBox
+✓ User Manual
+
+TEST RESULTS: 6 tests created (5 individual + 1 sequential)
+
+TO ADD NEW PAGES:
+
+1. OPEN: tests/taxbase-pages.spec.js
+
+2. LOCATE the pages array (lines ~12-18):
+   const taxBasePages = [
+     'Transaction',
+     // Add more pages from the left panel here
+     // 'Dashboard',
+     // 'Reports',
+     // 'Settings',
+   ];
+
+3. IDENTIFY page names from the application's left panel by:
+   - Running the test with --ui flag: npx playwright test --ui
+   - Inspecting the left panel in Tax Base module
+   - Looking for button/menu text names
+   - Example names: "Dashboard", "Reports", "Settings", "Users", etc.
+
+4. ADD page names to the array:
+   const taxBasePages = [
+     'Transaction',
+     'Dashboard',
+     'Reports',
+     'Settings',
+   ];
+
+5. SAVE the file
+
+6. RUN the tests:
+   npx playwright test tests/taxbase-pages.spec.js
+
+WHAT HAPPENS:
+- Creates individual test for each page: "Navigate to [PageName] and verify it opens"
+- Creates a sequential navigation test: "navigate through all pages in order"
+- Takes screenshots for each page
+- Logs success/failure for each page navigation
+- Total tests = Number of pages * 2 (individual + sequential)
+
+EXAMPLE OUTPUT WITH 3 PAGES:
+```
+✓ Navigate to Transaction page and verify it opens
+✓ Navigate to Dashboard page and verify it opens
+✓ Navigate to Reports page and verify it opens
+✓ Tax Base Module - Navigate Through All Pages in Sequence
+  4 passed
+```
+
+========================================
+HOW TO DISCOVER ALL PAGES IN LEFT PANEL:
+========================================
+
+METHOD 1: Visual Inspection
+- Open Tax Base in browser
+- Look at left sidebar/menu
+- Note all clickable page/section names
+- Add them to taxBasePages array
+
+METHOD 2: Debug Mode
+- Run: npx playwright test tests/taxbase-pages.spec.js --ui
+- When Test opens, navigate to Tax Base module
+- Inspect the left panel HTML
+- Look for button, a, or div elements with text
+- Extract all page names
+
+METHOD 3: Console Logging (Advanced)
+- Add this to TaxBaseModulePage.js:
+  async getAllPageNames() {
+    const pages = await this.page.locator('[selector-for-left-panel]').allTextContents();
+    return pages;
+  }
+- Call this in a test to print all available pages
+
+========================================
+KEY Features IMPLEMENTED:
+========================================
+
+✓ Page Object Model (POM) architecture
+✓ Environment variable management for secrets
+✓ Headed browser mode for visual debugging
+✓ Comprehensive logging and screenshots
+✓ Error handling with diagnostic output
+✓ Sequential navigation flow (EN → Login → TAX BASE → Data Archive)
+✓ Network wait states for page load confirmation
+
+========================================
+TEST EXECUTION FLOW:
+========================================
+
+PARAMETERIZED TESTS (login.spec.js):
+1. Navigate to Keycloak login URL
+2. Click 'EN' language button
+3. Enter username: 'tax-admin'
+4. Enter password: 'admin' (from .env)
+5. Press Enter to submit
+6. Wait for dashboard to load
+7. For each module (Data Archive, Tax Base):
+   a. Click 'TAX BASE' dropdown
+   b. Click module option
+   c. Verify successful navigation
+
+TAX BASE WORKFLOW (taxbase.spec.js):
+1. Navigate to Keycloak login URL
+2. Click 'EN' language button
+3. Enter username: 'tax-admin'
+4. Enter password: 'admin' (from .env)
+5. Press Enter to submit
+6. Wait for dashboard to load
+7. Click 'TAX BASE' dropdown
+8. Click 'Tax Base' option
+9. Click 'Transaction' button
+10. Verify successful navigation
+
+========================================
+FINAL STATUS: ✓ PASSED
+========================================
+
+========================================
+TEST FILES OVERVIEW
+========================================
+
+1. login.spec.js - Parameterized tests for multiple modules
+   ✓ Complete Login Flow and Access Data Archive
+   ✓ Complete Login Flow and Access Tax Base
+
+2. taxbase.spec.js - Dedicated test for Tax Base workflow
+   ✓ Login into Tax Base and Click on Transaction
+
+========================================
+PARAMETERIZED TEST CASES (NEW FEATURE)
+========================================
+
+The test suite now supports multiple test cases for different modules!
+
+CONCEPT:
+- Login process remains EXACTLY the same for all modules
+- Only the final dropdown selection differs
+- Add new modules by simply adding entries to the modules array
+
+CURRENT TEST CASES:
+✓ Login and Access Data Archive
+✓ Login and Access Tax Base
+
+========================================
+HOW TO ADD NEW TEST CASES:
+========================================
+
+To add a new module test case, follow these steps:
+
+1. OPEN: login.spec.js
+
+2. LOCATE the modules array (lines ~12-15):
+   const modules = [
+     { name: 'Data Archive', testName: 'Complete Login Flow and Access Data Archive' },
+     { name: 'Tax Base', testName: 'Complete Login Flow and Access Tax Base' },
+   ];
+
+3. ADD a new module object following the same pattern:
+   { name: 'MODULE_NAME', testName: 'Complete Login Flow and Access MODULE_NAME' },
+
+EXAMPLE - To add "Reporting Module":
+   const modules = [
+     { name: 'Data Archive', testName: 'Complete Login Flow and Access Data Archive' },
+     { name: 'Tax Base', testName: 'Complete Login Flow and Access Tax Base' },
+     { name: 'Reporting Module', testName: 'Complete Login Flow and Access Reporting Module' },
+   ];
+
+4. SAVE the file
+
+5. RUN the test:
+   npx playwright test
+
+WHAT HAPPENS:
+- The test automatically creates a test for each module
+- Login process is identical for all
+- Only the final dropdown selection (module name) changes
+- Output shows separate test results for each module
+
+========================================
+ARCHITECTURE OVERVIEW:
+========================================
+
+LoginPage (pages/LoginPage.js):
+  - Handles all login-related actions
+  - Same for all test cases
+  - Methods: clickLanguageEN(), enterUsername(), enterPassword(), pressEnter()
+
+DashboardPage (pages/DashboardPage.js):
+  - accessModule(moduleName) → Dynamic module access
+  - Accepts any module name as parameter
+  - Clicks TAX BASE dropdown then selected module
+
+Test Flow (login.spec.js):
+  - Uses forEach loop to generate test for each module
+  - Parameterized approach for DRY (Don't Repeat Yourself) code
+  - Dynamic screenshot naming: after-login-{MODULE_NAME}.png
+
+========================================
+EXECUTION EXAMPLE OUTPUT:
+========================================
+
+Running tests will show:
+  ✓ Complete Login Flow and Access Data Archive
+  ✓ Complete Login Flow and Access Tax Base
+
+Each test:
+- Navigates to Keycloak URL
+- Clicks EN language button
+- Enters credentials (tax-admin / admin)
+- Presses Enter
+- Clicks TAX BASE dropdown
+- Clicks selected module name
+- Verifies navigation away from auth page
+- Saves diagnostic screenshots
+
+========================================
+KEY BENEFITS:
+========================================
+
+✓ DRY Code - No repetition of login logic
+✓ Easy to Extend - Add new modules in seconds
+✓ Maintainable - Update login once, affects all tests
+✓ Scalable - Add 50+ modules without code duplication
+✓ Parameterized - Dynamic test generation
+✓ Clear Documentation - Instructions in this file
+
+========================================
+TROUBLESHOOTING:
+========================================
+
+Q: How do I know if a module is available in the dropdown?
+A: Look at the TAX BASE dropdown in the application. Any text visible there can be added.
+
+Q: Can I add special characters or spaces in module names?
+A: Yes! The module name is used as-is in the selector. "Data Archive" works just fine.
+
+Q: What if a module name changes in the future?
+A: Simply update the name in the modules array. Tests will automatically reflect the change.
+
+Q: Can I run only one module test?
+A: Yes, use: npx playwright test -g "Data Archive"
+   Or: npx playwright test -g "Tax Base"
+
+========================================
+UPDATING FOR GIT COMMIT:
+========================================
+
+When pushing this code to Git, make sure to include:
+✓ pages/ folder (POM classes)
+✓ login.spec.js (parameterized tests)
+✓ playwright.config.js (configuration)
+✓ .env (with PASSWORD=admin) - Note: Consider using Git Secrets
+✓ .gitignore (to protect .env)
+✓ context.txt (THIS FILE - instructions for team)
+✓ package.json (dependencies)
+✓ package-lock.json (lock file)
+
+IMPORTANT:
+- .env file contains sensitive data
+- Add to .gitignore to prevent accidental commits
+- Use environment secrets in CI/CD pipelines
+- Document password management in team wiki
+
+========================================
